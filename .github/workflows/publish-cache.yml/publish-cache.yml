@@ -1,0 +1,26 @@
+name: Publish Game Cache
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download cache from Drive
+        run: |
+          curl -L -o cache.zip "https://drive.usercontent.google.com/download?id=1JW2RscmpHNz8g51phxjjKkubTV2ZDEmD&export=download&confirm=t"
+          ls -lh cache.zip
+          file cache.zip
+      - name: Clean junk and rezip
+        run: |
+          mkdir -p out && cd out && unzip -q ../cache.zip
+          rm -f files/samp_log.txt files/gta_sa.set files/gtasatelem.set files/SAMP/favorites.json files/SAMP/svlog.txt
+          rm -rf files/crashhandler files/storage
+          zip -qr ../Empire-Game-Cache.zip files
+          cd .. && ls -lh Empire-Game-Cache.zip && unzip -l Empire-Game-Cache.zip | head -20
+      - name: Create release and upload asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create V1 Empire-Game-Cache.zip --repo "$GITHUB_REPOSITORY" --title "Game Cache v1" --notes "Empire Roleplay game cache" || gh release upload V1 Empire-Game-Cache.zip --repo "$GITHUB_REPOSITORY" --clobber
