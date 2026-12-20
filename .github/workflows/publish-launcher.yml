@@ -1,0 +1,36 @@
+name: Publish Launcher APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "Direct download URL of Empire-Old-Launcher.apk"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK
+        run: |
+          curl -L --fail --retry 3 -o Empire-Old-Launcher.apk "${{ inputs.apk_url }}"
+          ls -lh Empire-Old-Launcher.apk
+          file Empire-Old-Launcher.apk
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view launcher-v1.0.0.2 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload launcher-v1.0.0.2 Empire-Old-Launcher.apk \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create launcher-v1.0.0.2 Empire-Old-Launcher.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Empire Launcher v1.0.0.2" \
+              --notes "Discord login + Rich Presence, fast auto-download from GitHub cache, FPS default 45, in-app auto-update."
+          fi
